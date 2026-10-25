@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lupa Linux
+GenericName=Lupa de tela
+Comment=Lupa de tela para X11 inspirada no Glassbrick
+Exec=lupa_linux
+Icon=lupa_linux
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=lupa;zoom;ampliação;baixa visão;acessibilidade;magnifier;

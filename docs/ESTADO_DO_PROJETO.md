@@ -123,6 +123,19 @@ mouse volta ao modo Mouse; se Alt estiver pressionado nesse momento, o ponteiro 
 
 ## 4. Histórico
 
+### Sessão 2026-10-25 — AppImage
+
+- `make appimage` gera `Lupa_Linux-x86_64.AppImage` (~3,7 MB). Baixa o linuxdeploy em `build/tools`
+  (ignorado pelo git), monta `build/AppDir` com o binário em `usr/bin/` e a interface em
+  `usr/bin/ui/` (onde `main.cpp` já procura) e embute Xcomposite/Xdamage/Xi/Xrandr/atspi/glib etc.
+  em `usr/lib` (RUNPATH `$ORIGIN/../lib`). libGL, libX11 e libc ficam de fora (excludelist).
+- `packaging/AppRun` próprio, **sem** `LD_LIBRARY_PATH`: assim o `python3` da interface (do sistema)
+  não carrega as bibliotecas embutidas. A interface depende de `python3-gi` + GTK3 do sistema.
+- Arquivos: `packaging/lupa_linux.desktop`, `packaging/AppRun`.
+- Testado nesta máquina: `--diagnostico`, inicialização com ícone na bandeja e encerramento limpo.
+- Compatibilidade: glibc 2.39 (build local). Para distros mais antigas, gerar num container/CI com
+  Ubuntu 22.04 ou 20.04.
+
 ### Sessão 2026-10-19 (7) — novo nome: Lupa Linux
 
 - O programa deixou de se chamar Glassbrick para deixar claro que é um projeto independente:

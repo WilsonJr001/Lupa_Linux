@@ -1,0 +1,6 @@
+#!/bin/sh
+# Ponto de entrada do AppImage. Não exporta LD_LIBRARY_PATH: as bibliotecas
+# embutidas são achadas pelo RPATH do binário, e a interface (python3 do
+# sistema) continua usando só as bibliotecas do sistema.
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/lupa_linux" "$@"

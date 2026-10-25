@@ -1,6 +1,8 @@
 # Compilação
 obj/
 /lupa_linux
+build/
+*.AppImage
 __pycache__/
 *.pyc
 

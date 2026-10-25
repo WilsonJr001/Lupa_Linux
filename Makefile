@@ -10,7 +10,7 @@ SOURCES = $(wildcard $(SRCDIR)/*.cpp)
 OBJECTS = $(patsubst $(SRCDIR)/%.cpp,$(OBJDIR)/%.o,$(SOURCES))
 TARGET = $(BINDIR)/lupa_linux
 
-.PHONY: all clean run test tools
+.PHONY: all clean run test tools appimage
 
 all: $(TARGET)
 
@@ -47,10 +47,32 @@ $(OBJDIR)/tools/%: tests/tools/%.c
 	@mkdir -p $(OBJDIR)/tools
 	$(CC) -O2 $< -o $@ -lX11
 
+# AppImage: binário + bibliotecas X/AT-SPI embutidas (linuxdeploy); a interface
+# usa o python3/GTK do sistema. As ferramentas são baixadas em build/tools.
+APPDIR = build/AppDir
+APPIMAGE = Lupa_Linux-x86_64.AppImage
+LINUXDEPLOY = build/tools/linuxdeploy-x86_64.AppImage
+LINUXDEPLOY_URL = https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+
+$(LINUXDEPLOY):
+	@mkdir -p $(dir $@)
+	curl -sSLf -o $@ $(LINUXDEPLOY_URL)
+	chmod +x $@
+
+appimage: $(TARGET) $(LINUXDEPLOY)
+	rm -rf $(APPDIR) $(APPIMAGE)
+	mkdir -p $(APPDIR)/usr/bin/ui
+	cp ui/lupa_linux_ui.py ui/config_file.py ui/lupa_linux.png $(APPDIR)/usr/bin/ui/
+	APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 LDAI_OUTPUT=$(APPIMAGE) $(LINUXDEPLOY) \
+		--appdir $(APPDIR) --executable $(TARGET) \
+		--desktop-file packaging/lupa_linux.desktop --icon-file ui/lupa_linux.png \
+		--custom-apprun packaging/AppRun --output appimage
+	@echo "AppImage gerado: $(APPIMAGE)"
+
 -include $(OBJECTS:.o=.d)
 
 clean:
-	rm -rf $(OBJDIR) $(TARGET)
+	rm -rf $(OBJDIR) $(TARGET) build/AppDir $(APPIMAGE)
 	@echo "Limpeza concluída."
 
 run: $(TARGET)

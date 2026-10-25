@@ -65,6 +65,19 @@ Atalhos principais (padrão):
 A configuração fica em `~/.config/lupa_linux/lupa_linux.conf` e pode ser mudada pela janela de
 configurações (clique no ícone da bandeja → *Mostrar configurações*).
 
+### AppImage
+
+```sh
+make appimage   # gera Lupa_Linux-x86_64.AppImage (baixa o linuxdeploy em build/tools)
+./Lupa_Linux-x86_64.AppImage
+```
+
+O AppImage já traz as bibliotecas X11/AT-SPI da lupa. O OpenGL, a libX11 e a libc vêm do sistema, e
+a janela de configurações/ícone na bandeja usa o Python/GTK do sistema (`python3-gi gir1.2-gtk-3.0`;
+sem eles a lupa funciona, só sem a interface). Por ter sido gerado com a glibc 2.39 (Mint 22 /
+Ubuntu 24.04), roda nessas distros e em mais novas; para distros mais antigas, gere o AppImage numa
+distro mais antiga.
+
 Se algo não aparecer na lupa, rode `./lupa_linux --diagnostico` e envie o resultado ao abrir uma
 issue.
 
