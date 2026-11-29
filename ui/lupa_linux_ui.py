@@ -382,6 +382,11 @@ class SettingsWindow(Gtk.Window):
         other.pack_start(self._spin("ZoomOffTimeSeconds", 1, 3600, 1, 0, 10), False, False, 0)
         other.pack_start(Gtk.Label(label="segundos sem movimento"), False, False, 0)
         page.pack_start(self._frame("Outros", other), False, False, 0)
+
+        side_buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        side_buttons.pack_start(self._check("MouseSideButtonsEnabled", "Atalhos de Zoom no Mouse"), False, False, 0)
+        side_buttons.pack_start(self._hint('Botão "Voltar"= Zoom / Botão "Avançar"= Ajustar Zoom'), False, False, 0)
+        page.pack_start(self._frame("Botões laterais do mouse", side_buttons), False, False, 0)
         return page
 
     def _track_tab(self):

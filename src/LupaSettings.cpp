@@ -98,6 +98,7 @@ void LupaSettings::resetToDefaults() {
     MouseFlip = false;
     MouseAccelerate = true;
     KeyboardEnabled = true;
+    MouseSideButtonsEnabled = true;
 
     ZoomOffAuto = false;
     ZoomOffTimeSeconds = 10.0f;

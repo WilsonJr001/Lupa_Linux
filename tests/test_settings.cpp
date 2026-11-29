@@ -53,6 +53,7 @@ void testDefaults() {
     check(bindingIs(s, InputAction::ColourModeCycle, Modifiers::Control | Modifiers::Alt, XK_grave),
           "ColourModeCycle = Ctrl+Alt+grave (trocado: não prende o apóstrofo no ABNT2)");
     check(s.CurrentTrackModeActual.getMode() == TrackMode::Centre, "rastreamento inicial Centre");
+    check(s.MouseSideButtonsEnabled, "botões laterais do mouse ligados por padrão");
 }
 
 void testRoundTrip() {
@@ -69,6 +70,7 @@ void testRoundTrip() {
     a.ColourInvertSaturation = 0.25f;
     a.TrackFocus = false;
     a.MouseModifiers = Modifiers::Control | Modifiers::Shift;
+    a.MouseSideButtonsEnabled = false;
     a.setBinding(InputAction::ReadingModeToggle, Modifiers::Windows, XK_F5);
     a.setBinding(InputAction::ZoomAmountCycle, Modifiers::NoModifier, 0);
 
@@ -88,6 +90,7 @@ void testRoundTrip() {
           "modo e lista de modos do ciclo");
     check(b.ColourContrast == ContrastMode::BlueAndYellow && b.ColourTint == TintColour::Rose, "enums de cor");
     check(b.MouseModifiers == (Modifiers::Control | Modifiers::Shift), "MouseModifiers = Ctrl+Shift");
+    check(!b.MouseSideButtonsEnabled, "MouseSideButtonsEnabled = false");
     check(bindingIs(b, InputAction::ReadingModeToggle, Modifiers::Windows, XK_F5), "atalho Super+F5");
     check(b.bindingFor(InputAction::ZoomAmountCycle) == nullptr, "atalho desligado (nenhum)");
     std::filesystem::remove(p1);

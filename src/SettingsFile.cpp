@@ -360,6 +360,7 @@ bool LupaSettings::loadFromFile(const std::string& filename, std::vector<std::st
         {"MouseFlip", boolSetter(MouseFlip)},
         {"MouseAccelerate", boolSetter(MouseAccelerate)},
         {"KeyboardEnabled", boolSetter(KeyboardEnabled)},
+        {"MouseSideButtonsEnabled", boolSetter(MouseSideButtonsEnabled)},
         // [Rastreamento]
         {"TrackMode", enumCyclerMode(CurrentTrackModeActual, kTrackModes)},
         {"TrackModes", enumCyclerList(CurrentTrackModeActual, kTrackModes)},
@@ -529,7 +530,8 @@ std::string LupaSettings::toConfigText() const {
          }() << "        # modificador usado com a roda para dar zoom (Ctrl, Alt, Shift, Super)\n"
       << "MouseFlip = " << formatBool(MouseFlip) << "            # inverte o sentido da roda\n"
       << "MouseAccelerate = " << formatBool(MouseAccelerate) << "       # sem efeito no Linux (cada clique da roda é um passo)\n"
-      << "KeyboardEnabled = " << formatBool(KeyboardEnabled) << "       # false desliga todos os atalhos de teclado\n\n";
+      << "KeyboardEnabled = " << formatBool(KeyboardEnabled) << "       # false desliga todos os atalhos de teclado\n"
+      << "MouseSideButtonsEnabled = " << formatBool(MouseSideButtonsEnabled) << "  # botões laterais: Voltar = liga/desliga o zoom; Avançar = aumenta o zoom\n\n";
 
     o << "[Rastreamento]\n"
       << "# Modos: " << enumNames(kTrackModes) << "\n"

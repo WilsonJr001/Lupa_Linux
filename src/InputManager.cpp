@@ -14,6 +14,7 @@ static const unsigned int kLockMasks[] = { 0, LockMask, Mod2Mask, LockMask | Mod
 static const unsigned int kRelevantMods = ControlMask | Mod1Mask | ShiftMask | Mod4Mask;
 static const unsigned int kClickButtons = Button1Mask | Button2Mask | Button3Mask;
 static const int kWheelId = 1000;
+static const int kSideButtonId = 1008;
 // Quanto esperar pelo evento do grab antes de concluir que outro programa capturou a entrada
 static const auto kGrabWait = std::chrono::milliseconds(60);
 
@@ -120,6 +121,12 @@ void InputManager::processRawEvent(int evtype, int detail) {
             bool zoomIn = (detail == Button4) ^ s.MouseFlip;
             rawShortcut(kWheelId + detail, zoomIn ? InputAction::ZoomIn : InputAction::ZoomOut);
         }
+    } else if (evtype == XI_RawButtonPress && (detail == 8 || detail == 9)) {
+        // Botão 8 (Voltar): Ligar/Desligar Zoom | Botão 9 (Avançar): Aumentar Zoom
+        if (_settingsManager.getSettings().MouseSideButtonsEnabled) {
+            InputAction action = (detail == 8) ? InputAction::ZoomOnToggle : InputAction::ZoomIn;
+            rawShortcut(kSideButtonId + detail, action);
+        }
     } else if (evtype == XI_RawButtonPress && detail >= 1 && detail <= 3) {
         // HookManager.MouseDown (Camera) e HookManager.MouseClick (Reading)
         _camera.onCursorClicked();
@@ -173,6 +180,18 @@ void InputManager::grabAll() {
                         GrabModeAsync, GrabModeAsync, None, None);
         }
     }
+
+    // Botões laterais do mouse (Botão 8 = Voltar -> Ligar/Desligar Zoom |
+    // Botão 9 = Avançar -> Aumentar Zoom), se a opção estiver ligada
+    if (s.MouseSideButtonsEnabled) {
+        for (unsigned int button : { 8u, 9u }) {
+            for (unsigned int extra : kLockMasks) {
+                XGrabButton(_display, button, extra, _root, False, ButtonPressMask,
+                            GrabModeAsync, GrabModeAsync, None, None);
+            }
+        }
+    }
+
     XSync(_display, False);
 }
 
@@ -351,6 +370,12 @@ void InputManager::processKeyRelease(const XKeyEvent& ev) {
 }
 
 void InputManager::processButtonEvent(const XButtonEvent& ev) {
+    if ((ev.button == 8 || ev.button == 9) && _settingsManager.getSettings().MouseSideButtonsEnabled) {
+        InputAction action = (ev.button == 8) ? InputAction::ZoomOnToggle : InputAction::ZoomIn;
+        coreShortcut(kSideButtonId + static_cast<int>(ev.button), action, 1.0f);
+        return;
+    }
+
     if (ev.button != Button4 && ev.button != Button5) return;
     const auto& s = _settingsManager.getSettings();
     // No X11 cada "clique" da roda é um evento (Delta 120 no Windows), então
