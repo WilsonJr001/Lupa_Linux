@@ -88,6 +88,7 @@ Chave = valor        # comentário no fim da linha também vale
 | `MouseFlip` | false | Inverte o sentido da roda. |
 | `MouseAccelerate` | true | Sem efeito no Linux: cada clique da roda já é um passo. Mantida por compatibilidade. |
 | `KeyboardEnabled` | true | `false` desliga todos os atalhos de teclado (a roda continua funcionando). |
+| `MouseSideButtonsEnabled` | true | `false` desliga os atalhos dos botões laterais do mouse: **Voltar** liga/desliga o zoom e **Avançar** aumenta o zoom. Desligados, os botões voltam ao comportamento normal dos programas. |
 
 ### [Rastreamento]
 

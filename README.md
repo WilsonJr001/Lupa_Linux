@@ -13,8 +13,8 @@ o XFCE.
 
 ## O que ele faz
 
-- **Ampliação da tela inteira** com zoom suave, controlado pelo teclado (Alt + 1 / Alt + 2) ou por
-  Ctrl + roda do mouse.
+- **Ampliação da tela inteira** com zoom suave, controlado pelo teclado (Alt + 1 / Alt + 2), por
+  Ctrl + roda do mouse ou pelos botões laterais do mouse (Voltar / Avançar).
 - **Acompanha o que você está fazendo**: segue o mouse e, ao digitar, segue o cursor de texto e o
   elemento focado (botões, campos, menus), usando a acessibilidade do sistema (AT-SPI).
 - **Cores para facilitar a leitura**: inverter cores ou brilho, alto contraste (preto e amarelo,
@@ -57,13 +57,15 @@ Atalhos principais (padrão):
 | Atalho | Ação |
 |---|---|
 | Alt + 1 / Alt + 2 (ou Ctrl + roda do mouse) | Aumentar / diminuir o zoom |
+| Botões laterais do mouse: Voltar / Avançar | Ligar / desligar o zoom / aumentar o zoom |
 | Alt + ` (tecla à esquerda do 1) | Ligar / desligar o zoom |
 | Ctrl + Alt + ` | Trocar o modo de cor |
 | Ctrl + ` | Trocar o modo de acompanhamento |
 | Alt + R | Modo leitura |
 
 A configuração fica em `~/.config/lupa_linux/lupa_linux.conf` e pode ser mudada pela janela de
-configurações (clique no ícone da bandeja → *Mostrar configurações*).
+configurações (clique no ícone da bandeja → *Mostrar configurações*). Os atalhos dos botões laterais do
+mouse podem ser ligados ou desligados na aba **Zoom**, na opção *Atalhos de Zoom no Mouse*.
 
 ### AppImage
 

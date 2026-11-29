@@ -76,6 +76,9 @@ public:
     bool MouseFlip = false;
     bool MouseAccelerate = true;
     bool KeyboardEnabled = true;
+    // Botões laterais do mouse (8 = Voltar -> liga/desliga o zoom;
+    // 9 = Avançar -> aumenta o zoom)
+    bool MouseSideButtonsEnabled = true;
 
     bool ZoomOffAuto = false;
     float ZoomOffTimeSeconds = 10.0f;

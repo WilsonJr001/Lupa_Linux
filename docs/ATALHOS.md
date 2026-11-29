@@ -16,6 +16,8 @@ configuração (ver o fim deste documento).
 | Atalho | O que faz |
 |---|---|
 | **Ctrl + roda do mouse** | Aumenta / diminui o zoom |
+| **Botão lateral Voltar** | Liga / desliga o zoom |
+| **Botão lateral Avançar** | Aumenta o zoom |
 | **Alt + `` ` ``** | Liga / desliga o zoom (lembra o último nível) |
 | **Alt + 1** | Aumenta o zoom |
 | **Alt + 2** | Diminui o zoom |
@@ -52,6 +54,16 @@ A forma principal de usar a lupa. Cada "clique" da roda para cima aproxima e par
 - **Atenção:** enquanto a lupa está rodando, o Ctrl + roda é "capturado" e não chega aos outros
   programas (por exemplo, o zoom do navegador com Ctrl + roda deixa de funcionar). É assim também no
   original.
+
+### Botões laterais do mouse — Voltar / Avançar
+Os botões laterais também controlam o zoom, sem precisar de nenhuma tecla:
+
+- **Voltar** (botão 8 do X11) — liga / desliga o zoom, como o Alt + `` ` ``.
+- **Avançar** (botão 9 do X11) — aumenta o zoom, como o Alt + 1.
+
+Essa função vem **ligada por padrão**. Para desligá-la, use a opção *Atalhos de Zoom no Mouse* na aba
+**Zoom** da janela de configurações (ou `MouseSideButtonsEnabled = false` no arquivo). Desligada, os
+botões voltam ao comportamento normal dos programas (voltar/avançar no navegador, por exemplo).
 
 ### Alt + `` ` `` — liga / desliga o zoom
 Alterna entre "sem zoom" e o **último nível usado**. Serve para dar uma olhada rápida na tela inteira e
@@ -223,6 +235,8 @@ ReadingModeToggle = Alt+r
 - Se um atalho estiver errado ou dois atalhos forem iguais, o programa avisa no terminal ao abrir e
   mantém o valor anterior.
 - O modificador do zoom com a roda fica em `[Mouse e teclado]`: `MouseModifiers = Ctrl`.
+- Os botões laterais do mouse (Voltar/Avançar) podem ser desligados na aba **Zoom** (*Atalhos de Zoom
+  no Mouse*) ou com `MouseSideButtonsEnabled = false` em `[Mouse e teclado]`.
 - **Evite combinações já usadas pelo sistema** (no XFCE, por exemplo, Alt+F4 fecha janelas e Alt+F9
   minimiza): enquanto a lupa estiver aberta, ela "pega" o atalho e o sistema deixa de recebê-lo.
 

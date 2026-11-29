@@ -31,6 +31,7 @@ def test_with_real_default_file(exe):
     check(values.get("RefreshRate") == "60", "lê RefreshRate = 60 ignorando o comentário da linha")
     check(values.get("ColourModeCycle") == "Ctrl+Alt+grave", "lê o atalho de cor")
     check(values.get("TrackModes") == "Centre, Border", "lê listas")
+    check(values.get("MouseSideButtonsEnabled") == "true", "lê MouseSideButtonsEnabled = true")
     all_keys = {k for keys in cf.SECTIONS.values() for k in keys}
     check(all_keys == set(values), "o mapa de seções da interface tem exatamente as chaves do C++"
           + ("" if all_keys == set(values) else f" (diferença: {all_keys ^ set(values)})"))
@@ -86,7 +87,8 @@ def test_magnifier_check(exe):
         r = run({"ColourModeCycle": "Ctrl+Alt+ç"})
         check(r.returncode == 0, "atalho com ç é aceito pela lupa")
         r = run({"ColourModeCycle": "Ctrl+Alt+xyz"})
-        check(r.returncode == 1 and "ColourModeCycle" in r.stdout and ":80:" in r.stdout,
+        line = next(i for i, l in enumerate(text.splitlines(), 1) if l.startswith("ColourModeCycle"))
+        check(r.returncode == 1 and "ColourModeCycle" in r.stdout and f":{line}:" in r.stdout,
               "atalho inválido é recusado com a linha e o nome da opção")
 
 

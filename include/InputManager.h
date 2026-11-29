@@ -20,7 +20,9 @@ namespace LupaLinux {
 // Aqui usamos "grabs" passivos do X11, que também consomem o evento (como o
 // e.Handled = true do original):
 //  - XGrabKey para cada KeyBinding;
-//  - XGrabButton nos botões 4/5 (roda do mouse) com os MouseModifiers.
+//  - XGrabButton nos botões 4/5 (roda do mouse) com os MouseModifiers;
+//  - XGrabButton nos botões laterais 8/9 (Voltar/Avançar), se
+//    MouseSideButtonsEnabled estiver ligado.
 // O estado dos modificadores (TrackModifiersDown/Up) é lido do XQueryPointer.
 //
 // Enquanto o modo leitura está ativo, as teclas dele (W A S D Q E F Esc) também
