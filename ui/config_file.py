@@ -25,8 +25,16 @@ SECTIONS = {
               "ColourInvertType", "ColourInvertSaturation", "ColourAdjustType",
               "ColourAdjustAmount", "ColourAdjustSimulate", "ColourTint", "ColourTintAmount",
               "ColourTintParty", "ColourContrast", "ColourContrastAmount", "ColourContrastInvert"],
+    "Leitor de tela": ["ScreenReaderAutoStart", "ScreenReaderVoice", "ScreenReaderModule",
+                       "ScreenReaderRate", "ScreenReaderPitch", "ScreenReaderVolume",
+                       "ScreenReaderPunctuation", "ScreenReaderVerbosity",
+                       "ScreenReaderKeyEcho", "ScreenReaderEchoByCharacter",
+                       "ScreenReaderEchoByWord", "ScreenReaderModifierKeys",
+                       "ScreenReaderFunctionKeys", "ScreenReaderNavigationKeys",
+                       "ScreenReaderPunctuationKeys", "ScreenReaderToolTips",
+                       "ScreenReaderMouseReview", "ScreenReaderSounds"],
     "Atalhos": ["ZoomIn", "ZoomOut", "ZoomOnToggle", "ZoomSpeedCycle", "ZoomAmountCycle",
-                "TrackModeCycle", "ColourModeCycle", "ReadingModeToggle"],
+                "TrackModeCycle", "ColourModeCycle", "ReadingModeToggle", "ScreenReaderToggle"],
 }
 
 ACTIONS = SECTIONS["Atalhos"]

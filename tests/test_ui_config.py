@@ -92,11 +92,36 @@ def test_magnifier_check(exe):
               "atalho inválido é recusado com a linha e o nome da opção")
 
 
+def test_screen_reader(exe):
+    """Leitor de tela: padrões, atalho e validação das opções pela lupa."""
+    import tempfile
+    print("Leitor de tela")
+    text = subprocess.run([exe, "--print-default-config"], capture_output=True, text=True, check=True).stdout
+    values = cf.parse(text)
+    check(values["ScreenReaderAutoStart"] == "false", "leitor começa desligado")
+    check(values["ScreenReaderVoice"] == "brazil" and values["ScreenReaderModule"] == "espeak",
+          "voz padrão brazil, módulo espeak")
+    check(values["ScreenReaderRate"] == "50" and values["ScreenReaderVolume"] == "80",
+          "velocidade/volume padrão")
+    check(cf.normalize_binding(values["ScreenReaderToggle"], key_exists) ==
+          ("Super+Alt+Return", None), "atalho padrão Super+Alt+Return")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "g.conf")
+        for key, value in (("ScreenReaderRate", "101"),
+                           ("ScreenReaderPunctuation", "às vezes"),
+                           ("ScreenReaderVoice", 'voz com "aspas"')):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(cf.update(text, {key: value}))
+            r = subprocess.run([exe, "--verificar-config", path], capture_output=True, text=True, timeout=10)
+            check(r.returncode == 1 and key in r.stdout, f"{key} inválido é recusado")
+
+
 if __name__ == "__main__":
     exe = sys.argv[1] if len(sys.argv) > 1 else "./lupa_linux"
     test_with_real_default_file(exe)
     test_missing_keys()
     test_bindings()
+    test_screen_reader(exe)
     test_magnifier_check(exe)
     if failures:
         print(f"\n{failures} verificação(ões) falharam")

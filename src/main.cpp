@@ -3,6 +3,7 @@
 #include <csignal>
 #include <climits>
 #include <cstdlib>
+#include <fstream>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <iostream>
@@ -19,6 +20,7 @@
 #include "InputManager.h"
 #include "MagnifierLinux.h"
 #include "Reading.h"
+#include "ScreenReader.h"
 #include "SingleInstance.h"
 #include "A11yStatus.h"
 #include "DesktopInfo.h"
@@ -29,6 +31,7 @@ extern char** environ;
 static std::atomic<bool> g_keepRunning{true};
 static std::atomic<bool> g_reloadRequested{false};
 static std::atomic<bool> g_showSettings{false};
+static std::atomic<bool> g_screenReaderToggle{false};
 
 static void signalHandler(int) {
     g_keepRunning = false;
@@ -44,7 +47,27 @@ static void showSettingsHandler(int) {
     g_showSettings = true;
 }
 
+// SIGUSR2: a interface pediu para ligar/desligar o leitor de tela
+static void screenReaderHandler(int) {
+    g_screenReaderToggle = true;
+}
+
 // Pasta do executável (a interface fica em <pasta>/ui/lupa_linux_ui.py)
+// Processo ainda vivo? Um zumbi responde a kill(pid, 0), então conferimos o
+// estado em /proc (usado pelo --leitor-status).
+static bool processAlive(pid_t pid) {
+    if (pid <= 0 || kill(pid, 0) != 0) return false;
+    std::ifstream stat("/proc/" + std::to_string(pid) + "/stat");
+    if (!stat.is_open()) return true;
+    std::string content;
+    std::getline(stat, content);
+    const auto close = content.rfind(')');
+    if (close != std::string::npos && close + 2 < content.size()) {
+        return content[close + 2] != 'Z';
+    }
+    return true;
+}
+
 static std::string executablePath() {
     char buf[PATH_MAX];
     ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
@@ -90,7 +113,8 @@ static void printBanner() {
               << "   [Ctrl + `]      : Alternar modo de rastreamento\n"
               << "   [Ctrl + Alt + `]: Alternar modo de cor\n"
               << "   [Alt + R]       : Modo de leitura (W/S, Shift+W/S, F, A/D, Q/E, Esc)\n"
-              << " Terminal: + - z t c r q (+ Enter)\n"
+              << "   [Super+Alt+Enter]: Ligar / desligar o leitor de tela (Orca)\n"
+              << " Terminal: + - z t c r l q (+ Enter)\n"
               << "=========================================================\n\n";
 }
 
@@ -103,10 +127,14 @@ int main(int argc, char** argv) {
     std::signal(SIGTERM, signalHandler);
     std::signal(SIGHUP, reloadHandler);
     std::signal(SIGUSR1, showSettingsHandler);
+    std::signal(SIGUSR2, screenReaderHandler);
 
     std::string configPath = LupaLinux::SettingsManager::defaultConfigPath();
     bool customConfig = false;
     bool withUi = true;
+    bool readerStatus = false;
+    bool readerVoices = false;
+    bool readerTestVoice = false;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--config" && i + 1 < argc) {
@@ -121,6 +149,12 @@ int main(int argc, char** argv) {
         } else if (arg == "--diagnostico") {
             std::cout << LupaLinux::DesktopInfo::query().report();
             return 0;
+        } else if (arg == "--leitor-status") {
+            readerStatus = true;
+        } else if (arg == "--leitor-vozes") {
+            readerVoices = true;
+        } else if (arg == "--leitor-testar-voz") {
+            readerTestVoice = true;
         } else if (arg == "--verificar-config" && i + 1 < argc) {
             // Usado pela interface antes de gravar: a lupa é quem decide o que é válido
             std::vector<std::string> warnings;
@@ -137,10 +171,44 @@ int main(int argc, char** argv) {
                       << "  --print-default-config   mostra a configuração padrão e sai\n"
                       << "  --verificar-config arq   confere um arquivo de configuração e sai (1 = há erros)\n"
                       << "  --diagnostico            mostra o que a lupa enxerga do ambiente gráfico e sai\n"
+                      << "  --leitor-status          imprime on/off do leitor de tela e sai\n"
+                      << "  --leitor-vozes           lista as vozes do Speech Dispatcher e sai\n"
+                      << "  --leitor-testar-voz      fala um texto de teste com a voz configurada e sai\n"
                       << "Enviar SIGHUP ao processo recarrega a configuração.\n"
                       << "Atalhos: docs/ATALHOS.md | Opções: docs/CONFIGURACAO.md\n";
             return 0;
         }
+    }
+
+    // --- Comandos do leitor de tela (usados pela interface) -----------------
+    if (readerStatus) {
+        std::ifstream in(LupaLinux::ScreenReader::statusPath());
+        std::string line;
+        std::string state = "off";
+        pid_t pid = 0;
+        while (std::getline(in, line)) {
+            if (line.rfind("state=", 0) == 0) state = line.substr(6);
+            else if (line.rfind("pid=", 0) == 0) pid = static_cast<pid_t>(std::atol(line.c_str() + 4));
+        }
+        // Um estado "on" só vale se o processo ainda existe (e não é zumbi)
+        const bool running = state == "on" && processAlive(pid);
+        std::cout << (running ? "on" : "off") << "\n";
+        return 0;
+    }
+
+    if (readerVoices || readerTestVoice) {
+        LupaLinux::SettingsManager readerSettings(configPath);
+        std::vector<std::string> readerWarnings;
+        readerSettings.load(readerWarnings);
+        LupaLinux::ScreenReader reader(readerSettings);
+        reader.initialise();
+        if (readerVoices) {
+            for (const auto& v : reader.listVoices()) {
+                std::cout << v.name << "\t" << v.language << "\t" << v.variant << "\t" << v.module << "\n";
+            }
+            return 0;
+        }
+        return reader.speakTest() ? 0 : 1;
     }
 
     // Program.cs: só uma lupa por vez. A segunda avisa e traz a janela da primeira.
@@ -183,6 +251,15 @@ int main(int argc, char** argv) {
     LupaLinux::A11yStatus a11y;
     a11y.apply(settings.getSettings().AppAccessibility);
 
+    // Leitor de tela: sobe o Speech Dispatcher próprio da lupa (deixa o
+    // "Testar voz" pronto) e inicia o Orca se o autostart estiver ligado.
+    LupaLinux::ScreenReader screenReader(settings);
+    screenReader.initialise();
+    screenReader.setRunningChangedCallback([&]() {
+        a11y.apply(settings.getSettings().AppAccessibility || screenReader.isRunning());
+    });
+    if (settings.getSettings().ScreenReaderAutoStart) screenReader.start();
+
     // Parte X11 da lupa (janela, extensões). O OpenGL é criado depois, na
     // thread do UpdateLoop, que é a única que desenha.
     LupaLinux::MagnifierLinux magnifier;
@@ -216,7 +293,7 @@ int main(int argc, char** argv) {
         reading.setMonitors(m.rects, m.primary);
     });
 
-    LupaLinux::InputManager input(settings, camera, colour, reading);
+    LupaLinux::InputManager input(settings, camera, colour, reading, screenReader);
     input.start();
 
     // Foco de teclado / caret / seleção de outros programas (TrackFocus, TrackTyping)
@@ -229,7 +306,8 @@ int main(int argc, char** argv) {
         colour.changeMatrixTargets();
         camera.setNeedsUpdate(true);
         input.requestRegrab();
-        a11y.apply(settings.getSettings().AppAccessibility);
+        a11y.apply(settings.getSettings().AppAccessibility || screenReader.isRunning());
+        screenReader.applySettings();
     });
 
     LupaLinux::UpdateLoop loop(settings, magnifier, camera, colour, reading);
@@ -250,6 +328,7 @@ int main(int argc, char** argv) {
             else if (line == "t") input.triggerAction(LupaLinux::InputAction::TrackModeCycle);
             else if (line == "c") input.triggerAction(LupaLinux::InputAction::ColourModeCycle);
             else if (line == "r") input.triggerAction(LupaLinux::InputAction::ReadingModeToggle);
+            else if (line == "l") input.triggerAction(LupaLinux::InputAction::ScreenReaderToggle);
             else if (line == "q") { g_keepRunning = false; break; }
         }
     });
@@ -258,6 +337,9 @@ int main(int argc, char** argv) {
     while (g_keepRunning) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (g_reloadRequested.exchange(false)) settings.requestReload();
+        if (g_screenReaderToggle.exchange(false)) screenReader.toggle();
+        // Recolhe o Orca se ele sair sozinho e mantém o arquivo de estado fiel
+        screenReader.isRunning();
         if (g_showSettings.exchange(false)) {
             if (uiPid > 0) kill(uiPid, SIGUSR1);
             else std::cout << "[LupaLinux] Outra instância foi aberta; esta continua rodando (sem interface).\n";
@@ -271,6 +353,7 @@ int main(int argc, char** argv) {
 
     std::cout << "[LupaLinux] Encerrando...\n";
     if (uiPid > 0 && kill(uiPid, SIGTERM) == 0) waitpid(uiPid, nullptr, 0);
+    screenReader.shutdown();
     focusTracker.stop();
     input.stop();
     loop.stop();          // anima a volta ao normal (1 s) e libera o OpenGL

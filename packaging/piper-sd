@@ -1,0 +1,57 @@
+#!/bin/sh
+# Ponte entre o Speech Dispatcher (sd_generic) e o Piper.
+#
+# Uso (definido em piper.conf, gerado pela lupa):
+#   piper-sd VOZ VELOCIDADE TOM IDIOMA TEXTO
+#
+# O Piper sintetiza um WAV temporário e este script o toca com o primeiro
+# tocador disponível (paplay, pw-play, aplay ou play). A voz embutida é a
+# "cadu" (pt-BR, CC0); o Piper não tem controle de tom, então o tom é
+# ignorado. A velocidade do Speech Dispatcher (-100..100) vira o length_scale
+# do Piper (0,5 = mais rápido, 1,5 = mais lento).
+
+HERE=$(dirname "$(readlink -f "$0")")
+
+VOICE="${1:-cadu}"
+RATE="${2:-0}"
+# PITCH="$3" (o Piper não altera o tom)
+# LANG="$4"  (a voz cadu é sempre pt-BR)
+DATA="$5"
+
+MODEL="$HERE/cadu.onnx"
+[ -f "$MODEL" ] || MODEL="$HERE/pt_BR-cadu-medium.onnx"
+CONFIG="$MODEL.json"
+
+if [ ! -f "$MODEL" ] || [ ! -f "$CONFIG" ]; then
+    echo "piper-sd: modelo da voz não encontrado em $HERE" >&2
+    exit 1
+fi
+
+# 0 -> 1.0; +100 -> 0.5; -100 -> 1.5 (limitado a 0,5..1,5)
+LENGTH=$(awk -v r="$RATE" 'BEGIN {
+    v = 1.0 - r / 200.0;
+    if (v < 0.5) v = 0.5;
+    if (v > 1.5) v = 1.5;
+    printf "%.3f", v
+}')
+
+TMP=$(mktemp "${TMPDIR:-/tmp}/lupa-piper.XXXXXX.wav") || exit 1
+trap 'rm -f "$TMP"' EXIT INT TERM
+
+printf '%s' "$DATA" | LD_LIBRARY_PATH="$HERE${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    "$HERE/piper" -m "$MODEL" -c "$CONFIG" \
+    --espeak_data "$HERE/espeak-ng-data" \
+    --length_scale "$LENGTH" -f "$TMP" >/dev/null 2>/dev/null || exit 1
+
+if command -v paplay >/dev/null 2>&1; then
+    paplay "$TMP"
+elif command -v pw-play >/dev/null 2>&1; then
+    pw-play "$TMP"
+elif command -v aplay >/dev/null 2>&1; then
+    aplay -q "$TMP"
+elif command -v play >/dev/null 2>&1; then
+    play -q "$TMP"
+else
+    echo "piper-sd: nenhum tocador de áudio encontrado (paplay, pw-play, aplay ou play)" >&2
+    exit 1
+fi

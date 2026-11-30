@@ -79,6 +79,7 @@ const EnumName kBindableActions[] = {
     {static_cast<int>(InputAction::TrackModeCycle), "TrackModeCycle"},
     {static_cast<int>(InputAction::ColourModeCycle), "ColourModeCycle"},
     {static_cast<int>(InputAction::ReadingModeToggle), "ReadingModeToggle"},
+    {static_cast<int>(InputAction::ScreenReaderToggle), "ScreenReaderToggle"},
 };
 
 std::string trim(const std::string& s) {
@@ -166,6 +167,34 @@ std::string formatFloat(float f) {
     o.imbue(std::locale::classic());
     o << f;
     return o.str();
+}
+
+// Nome de voz/módulo: letras, números e os separadores usados pelas vozes do
+// Speech Dispatcher (ex.: "brazil+female2", "pt_BR-faber-medium")
+bool readToken(const std::string& v, std::string& out, std::string& err) {
+    if (v.empty()) { err = "valor vazio"; return false; }
+    if (v.size() > 96) { err = "nome longo demais"; return false; }
+    for (char c : v) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (!(std::isalnum(u) || c == '+' || c == '-' || c == '_' || c == '.' || c == ' ')) {
+            err = "use apenas letras, números e + - _ .";
+            return false;
+        }
+    }
+    out = v;
+    return true;
+}
+
+// Uma palavra entre as aceitas (ex.: "most", "verbose")
+bool readChoice(const std::string& v, const std::vector<std::string>& options,
+                std::string& out, std::string& err) {
+    const std::string l = lower(v);
+    for (const auto& option : options) {
+        if (lower(option) == l) { out = option; return true; }
+    }
+    err = "valores aceitos: ";
+    for (size_t i = 0; i < options.size(); ++i) err += (i ? ", " : "") + options[i];
+    return false;
 }
 
 std::string formatBool(bool b) { return b ? "true" : "false"; }
@@ -278,6 +307,14 @@ bool LupaSettings::loadFromFile(const std::string& filename, std::vector<std::st
     };
     auto floatSetter = [](float& field, float lo, float hi) -> Setter {
         return [&field, lo, hi](const std::string& v, std::string& e) { return readFloat(v, lo, hi, field, e); };
+    };
+    auto tokenSetter = [](std::string& field) -> Setter {
+        return [&field](const std::string& v, std::string& e) { return readToken(v, field, e); };
+    };
+    auto choiceSetter = [](std::string& field, std::vector<std::string> options) -> Setter {
+        return [&field, options](const std::string& v, std::string& e) {
+            return readChoice(v, options, field, e);
+        };
     };
     auto enumSetter = [](auto& field, const auto& table) -> Setter {
         return [&field, &table](const std::string& v, std::string& e) {
@@ -396,6 +433,26 @@ bool LupaSettings::loadFromFile(const std::string& filename, std::vector<std::st
         {"ColourContrast", enumSetter(ColourContrast, kContrastModes)},
         {"ColourContrastAmount", floatSetter(ColourContrastAmount, 0.0f, 1.0f)},
         {"ColourContrastInvert", boolSetter(ColourContrastInvert)},
+        // [Leitor de tela]
+        {"ScreenReaderAutoStart", boolSetter(ScreenReaderAutoStart)},
+        {"ScreenReaderVoice", tokenSetter(ScreenReaderVoice)},
+        {"ScreenReaderModule", tokenSetter(ScreenReaderModule)},
+        {"ScreenReaderRate", intSetter(ScreenReaderRate, 0, 100)},
+        {"ScreenReaderPitch", intSetter(ScreenReaderPitch, 0, 100)},
+        {"ScreenReaderVolume", intSetter(ScreenReaderVolume, 0, 100)},
+        {"ScreenReaderPunctuation",
+         choiceSetter(ScreenReaderPunctuation, {"none", "some", "most", "all"})},
+        {"ScreenReaderVerbosity", choiceSetter(ScreenReaderVerbosity, {"brief", "verbose"})},
+        {"ScreenReaderKeyEcho", boolSetter(ScreenReaderKeyEcho)},
+        {"ScreenReaderEchoByCharacter", boolSetter(ScreenReaderEchoByCharacter)},
+        {"ScreenReaderEchoByWord", boolSetter(ScreenReaderEchoByWord)},
+        {"ScreenReaderModifierKeys", boolSetter(ScreenReaderModifierKeys)},
+        {"ScreenReaderFunctionKeys", boolSetter(ScreenReaderFunctionKeys)},
+        {"ScreenReaderNavigationKeys", boolSetter(ScreenReaderNavigationKeys)},
+        {"ScreenReaderPunctuationKeys", boolSetter(ScreenReaderPunctuationKeys)},
+        {"ScreenReaderToolTips", boolSetter(ScreenReaderToolTips)},
+        {"ScreenReaderMouseReview", boolSetter(ScreenReaderMouseReview)},
+        {"ScreenReaderSounds", boolSetter(ScreenReaderSounds)},
     };
 
     std::string section;
@@ -578,6 +635,28 @@ std::string LupaSettings::toConfigText() const {
       << "  # Contrast: " << enumNames(kContrastModes) << "\n"
       << "ColourContrastAmount = " << formatFloat(ColourContrastAmount) << "       # Contrast: intensidade (0–1)\n"
       << "ColourContrastInvert = " << formatBool(ColourContrastInvert) << "    # Contrast: inverte claro/escuro\n\n";
+
+    o << "[Leitor de tela]\n"
+         "# Leitor de tela (Orca + Speech Dispatcher). O estado ligado/desligado não é\n"
+         "# gravado: o leitor sempre começa desligado (use o atalho ou a interface).\n"
+      << "ScreenReaderAutoStart = " << formatBool(ScreenReaderAutoStart) << "   # inicia o leitor junto com a lupa\n"
+      << "ScreenReaderVoice = " << ScreenReaderVoice << "          # voz do Speech Dispatcher (ex.: brazil, brazil+female2)\n"
+      << "ScreenReaderModule = " << ScreenReaderModule << "         # módulo de saída (espeak, piper)\n"
+      << "ScreenReaderRate = " << ScreenReaderRate << "             # velocidade da fala (0–100; 50 = normal)\n"
+      << "ScreenReaderPitch = " << ScreenReaderPitch << "            # tom da voz (0–100; 50 = normal)\n"
+      << "ScreenReaderVolume = " << ScreenReaderVolume << "           # volume (0–100)\n"
+      << "ScreenReaderPunctuation = " << ScreenReaderPunctuation << "       # none, some, most, all\n"
+      << "ScreenReaderVerbosity = " << ScreenReaderVerbosity << "     # brief, verbose\n"
+      << "ScreenReaderKeyEcho = " << formatBool(ScreenReaderKeyEcho) << "        # fala as teclas digitadas\n"
+      << "ScreenReaderEchoByCharacter = " << formatBool(ScreenReaderEchoByCharacter) << "  # fala cada caractere\n"
+      << "ScreenReaderEchoByWord = " << formatBool(ScreenReaderEchoByWord) << "       # fala cada palavra\n"
+      << "ScreenReaderModifierKeys = " << formatBool(ScreenReaderModifierKeys) << "     # fala Ctrl, Alt, Shift...\n"
+      << "ScreenReaderFunctionKeys = " << formatBool(ScreenReaderFunctionKeys) << "     # fala F1–F12\n"
+      << "ScreenReaderNavigationKeys = " << formatBool(ScreenReaderNavigationKeys) << "   # fala setas, Home, End...\n"
+      << "ScreenReaderPunctuationKeys = " << formatBool(ScreenReaderPunctuationKeys) << "  # fala vírgula, ponto...\n"
+      << "ScreenReaderToolTips = " << formatBool(ScreenReaderToolTips) << "         # fala as dicas ao passar o mouse\n"
+      << "ScreenReaderMouseReview = " << formatBool(ScreenReaderMouseReview) << "       # fala o que está sob o mouse\n"
+      << "ScreenReaderSounds = " << formatBool(ScreenReaderSounds) << "           # avisos sonoros do Orca\n\n";
 
     o << "[Atalhos]\n"
          "# Formato: Modificadores+Tecla, ex.: Ctrl+Alt+grave, Alt+r, Super+F5. \"nenhum\" desliga.\n"

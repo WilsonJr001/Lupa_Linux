@@ -26,6 +26,7 @@ configuração (ver o fim deste documento).
 | **Ctrl + `` ` ``** | Troca o modo de rastreamento (como a lupa segue o mouse) |
 | **Ctrl + Alt + `` ` ``** | Troca o modo de cor (normal ↔ invertido) |
 | **Alt + R** | Liga / desliga o modo leitura |
+| **Super + Alt + Enter** | Liga / desliga o leitor de tela (Orca) |
 
 Dentro do modo leitura:
 
@@ -201,6 +202,37 @@ mouse na tela ampliada.
 
 ---
 
+## Leitor de tela (Super + Alt + Enter)
+
+Liga ou desliga o **Orca** sem precisar abrir nada. Funciona em qualquer aplicativo **mesmo com o zoom
+desligado** — o leitor não depende da lupa estar ampliando a tela. O estado começa desligado a cada
+execução (a menos que `ScreenReaderAutoStart = true`); ao fechar a lupa, o leitor é encerrado.
+
+O atalho é configurável em `[Atalhos] → ScreenReaderToggle` (padrão `Super+Alt+Return`) ou na aba
+**Leitor de tela** da janela de configurações.
+
+### Atalhos do próprio Orca
+
+Depois que o leitor está ligado, quem manda na leitura é o Orca. Estes são os principais (ver
+[LEITOR_DE_TELA.md](LEITOR_DE_TELA.md#atalhos-do-orca) para a lista completa):
+
+| Tecla | O que faz |
+|---|---|
+| **Insert** ou **CapsLock** | tecla modificadora do Orca (chamada só de "Orca" abaixo) |
+| **Orca + Espaço** | abre as preferências (voz, velocidade, atalhos) |
+| **Orca + S** | silencia / volta a falar |
+| **Orca + V** | alterna o nível de detalhes da fala |
+| **Orca + H** | modo aprender: ouça o que cada tecla faz |
+| **Orca + F12** | navegação por cursor de texto |
+| **Teclado numérico +** | ler tudo a partir do cursor |
+| **Teclado numérico Enter** | "onde estou": ler janela/foco/cursor |
+
+Em teclados de notebook (sem teclado numérico), use **Orca + ;** para ler tudo e **Orca + Enter**
+para "onde estou". O Orca tem dezenas de outros atalhos; a lista completa fica em
+**Orca + Espaço → Atalhos**.
+
+---
+
 ## Como trocar ou desligar um atalho
 
 **Pela janela de configurações (mais fácil):** clique no ícone da lupa (azul) na bandeja do sistema
@@ -225,6 +257,7 @@ ZoomAmountCycle = Alt+4
 TrackModeCycle = Ctrl+grave
 ColourModeCycle = Ctrl+Alt+grave
 ReadingModeToggle = Alt+r
+ScreenReaderToggle = Super+Alt+Return
 ```
 
 - Formato: modificadores e tecla separados por `+`. Modificadores: `Ctrl`, `Alt`, `Shift`, `Super`
@@ -256,6 +289,7 @@ Se o programa foi aberto num terminal, dá para digitar um comando e apertar Ent
 | `t` | Troca o modo de rastreamento |
 | `c` | Troca o modo de cor |
 | `r` | Liga / desliga o modo leitura |
+| `l` | Liga / desliga o leitor de tela (Orca) |
 | `q` | Sai do programa (também: Ctrl + C) |
 
 Ao sair, o zoom e as cores voltam ao normal com uma animação de 1 segundo.

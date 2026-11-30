@@ -3,8 +3,9 @@
 ## Janela de configurações
 
 A forma mais simples de mudar as opções é pela janela, igual à do Glassbrick original: clique no
-**ícone da lupa (azul) na bandeja do sistema** → *Mostrar configurações*. Ela tem as mesmas abas do
-original (Zoom, Rastreamento, Cores, Outros) e os botões:
+**ícone da lupa (azul) na bandeja do sistema** → *Mostrar configurações*. Ela tem as abas do
+original (Zoom, Rastreamento, Cores, Outros) e mais uma, **Leitor de tela**, com o botão de ligar,
+voz, módulo, velocidade e os atalhos do Orca. Botões:
 
 - **Aplicar** — grava o arquivo e a lupa aplica as mudanças **na hora**; a janela continua aberta,
   para experimentar outra opção;
@@ -138,6 +139,33 @@ ColourModes = Default, Invert, Contrast
 ColourContrast = BlackAndYellow
 ```
 
+### [Leitor de tela]
+
+Opções do leitor (Orca + Speech Dispatcher). O estado ligado/desligado **nunca é gravado**: a cada
+execução o leitor começa desligado, a menos que `ScreenReaderAutoStart` seja `true`. Detalhes em
+[LEITOR_DE_TELA.md](LEITOR_DE_TELA.md).
+
+| Opção | Padrão | Descrição |
+|---|---|---|
+| `ScreenReaderAutoStart` | false | Iniciar o leitor junto com a lupa. |
+| `ScreenReaderVoice` | brazil | Nome da voz no Speech Dispatcher (ex.: `brazil`, `brazil+female2`, `cadu`). Nomes de terceiros também são aceitos. |
+| `ScreenReaderModule` | espeak | Módulo de saída: `espeak` ou `piper` (o AppImage traz os dois). |
+| `ScreenReaderRate` | 50 | Velocidade da fala (0–100; 50 = normal). |
+| `ScreenReaderPitch` | 50 | Tom da voz (0–100; 50 = normal). O Piper ignora o tom. |
+| `ScreenReaderVolume` | 80 | Volume da fala (0–100). |
+| `ScreenReaderPunctuation` | most | Pontuação falada: `none`, `some`, `most`, `all`. |
+| `ScreenReaderVerbosity` | verbose | Detalhes da fala: `brief` ou `verbose`. |
+| `ScreenReaderKeyEcho` | true | Falar as teclas digitadas. |
+| `ScreenReaderEchoByCharacter` | false | Falar cada caractere ao digitar. |
+| `ScreenReaderEchoByWord` | false | Falar cada palavra ao digitar. |
+| `ScreenReaderModifierKeys` | true | Falar Ctrl, Alt, Shift… |
+| `ScreenReaderFunctionKeys` | true | Falar F1–F12. |
+| `ScreenReaderNavigationKeys` | true | Falar setas, Home, End… |
+| `ScreenReaderPunctuationKeys` | true | Falar vírgula, ponto… |
+| `ScreenReaderToolTips` | false | Falar dicas (tooltips). |
+| `ScreenReaderMouseReview` | false | Falar o que está sob o mouse. |
+| `ScreenReaderSounds` | true | Avisos sonoros do Orca. |
+
 ### [Atalhos]
 
 Um atalho por ação; `nenhum` desliga. Formato, nomes de teclas e cuidados estão em
@@ -153,6 +181,7 @@ Um atalho por ação; `nenhum` desliga. Formato, nomes de teclas e cuidados est�
 | `TrackModeCycle` | Ctrl+grave |
 | `ColourModeCycle` | Ctrl+Alt+grave (no original: `grave` sozinha) |
 | `ReadingModeToggle` | Alt+r |
+| `ScreenReaderToggle` | Super+Alt+Return |
 
 ## Não incluído (por enquanto)
 

@@ -87,6 +87,7 @@ enum class InputAction {
     TrackModeCycle,
     ColourModeCycle,
     ReadingModeToggle,
+    ScreenReaderToggle,
     TrackModifiersDown,
     TrackModifiersUp,
     AnyKeyReleased

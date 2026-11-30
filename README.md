@@ -23,10 +23,12 @@ o XFCE.
   sendo lida, com linhas-guia.
 - **Vários monitores**: a ampliação acompanha o monitor onde está o mouse ou o foco.
 - **Janela de configurações** e ícone na bandeja do sistema, com todos os atalhos configuráveis.
+- **Leitor de tela** (aba *Leitor de tela*): gerencia o Orca + Speech Dispatcher com vozes pt-BR
+  (espeak `brazil` e Piper `cadu`) e aceita vozes de terceiros; funciona mesmo sem zoom.
 - Leve: só redesenha quando algo muda na área ampliada.
 
 Lista completa de atalhos: [docs/ATALHOS.md](docs/ATALHOS.md) · Todas as opções:
-[docs/CONFIGURACAO.md](docs/CONFIGURACAO.md)
+[docs/CONFIGURACAO.md](docs/CONFIGURACAO.md) · Leitor: [docs/LEITOR_DE_TELA.md](docs/LEITOR_DE_TELA.md)
 
 ## Requisitos
 
@@ -62,6 +64,7 @@ Atalhos principais (padrão):
 | Ctrl + Alt + ` | Trocar o modo de cor |
 | Ctrl + ` | Trocar o modo de acompanhamento |
 | Alt + R | Modo leitura |
+| Super + Alt + Enter | Ligar / desligar o leitor de tela (Orca) |
 
 A configuração fica em `~/.config/lupa_linux/lupa_linux.conf` e pode ser mudada pela janela de
 configurações (clique no ícone da bandeja → *Mostrar configurações*). Os atalhos dos botões laterais do
@@ -70,15 +73,20 @@ mouse podem ser ligados ou desligados na aba **Zoom**, na opção *Atalhos de Zo
 ### AppImage
 
 ```sh
-make appimage   # gera Lupa_Linux-x86_64.AppImage (baixa o linuxdeploy em build/tools)
-./Lupa_Linux-x86_64.AppImage
+make appimage   # gera Leitor_Lupa (e Leitor_Lupa-x86_64.AppImage)
+./Leitor_Lupa
 ```
 
-O AppImage já traz as bibliotecas X11/AT-SPI da lupa. O OpenGL, a libX11 e a libc vêm do sistema, e
-a janela de configurações/ícone na bandeja usa o Python/GTK do sistema (`python3-gi gir1.2-gtk-3.0`;
-sem eles a lupa funciona, só sem a interface). Por ter sido gerado com a glibc 2.39 (Mint 22 /
-Ubuntu 24.04), roda nessas distros e em mais novas; para distros mais antigas, gere o AppImage numa
-distro mais antiga.
+O AppImage **Leitor_Lupa** (~110 MB) traz a lupa e o leitor de tela completos: Orca com Python,
+PyGObject e typelibs próprios, Speech Dispatcher com módulos espeak/generic, dados do espeak em
+pt-BR e a voz Piper **cadu** (CC0). Também inclui licenças e oferta de código-fonte (`LICENSES/` e
+`SOURCE_OFFER.txt`). A janela de configurações/ícone na bandeja ainda usa o Python/GTK do sistema
+(`python3-gi gir1.2-gtk-3.0`; sem eles a lupa e o leitor funcionam, só sem a interface). O OpenGL,
+a X11, a libc, o D-Bus/AT-SPI e o áudio (PulseAudio/PipeWire) vêm do sistema — um AppImage não pode
+embutir servidores de áudio/acessibilidade.
+
+Gerado com glibc 2.39 (Mint 22 / Ubuntu 24.04): roda nessas distros e em mais novas; para distros
+mais antigas, gere o AppImage numa distro mais antiga. Braille fica fora da v1.
 
 Se algo não aparecer na lupa, rode `./lupa_linux --diagnostico` e envie o resultado ao abrir uma
 issue.

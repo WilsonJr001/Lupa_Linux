@@ -32,8 +32,10 @@ static bool isReadingKey(KeySym sym) {
     return false;
 }
 
-InputManager::InputManager(SettingsManager& settings, Camera& camera, Colour& colour, Reading& reading)
-    : _settingsManager(settings), _camera(camera), _colour(colour), _reading(reading) {}
+InputManager::InputManager(SettingsManager& settings, Camera& camera, Colour& colour, Reading& reading,
+                           ScreenReader& screenReader)
+    : _settingsManager(settings), _camera(camera), _colour(colour), _reading(reading),
+      _screenReader(screenReader) {}
 
 InputManager::~InputManager() {
     stop();
@@ -392,6 +394,12 @@ bool InputManager::toggleAllowed() {
 }
 
 void InputManager::triggerAction(InputAction action, float amount) {
+    // O leitor de tela inicia/para processos: não segura o mutex das configurações
+    if (action == InputAction::ScreenReaderToggle) {
+        _screenReader.toggle();
+        return;
+    }
+
     // Também chamado pela thread do terminal (main.cpp)
     std::lock_guard<std::recursive_mutex> settingsLock(_settingsManager.mutex());
     auto& settings = _settingsManager.getSettingsMutable();
@@ -451,6 +459,8 @@ void InputManager::triggerAction(InputAction action, float amount) {
         case InputAction::ReadingModeToggle:
             _reading.activateToggle();
             break;
+        case InputAction::ScreenReaderToggle:
+            break;  // tratado antes do lock
         case InputAction::TrackModifiersDown:
             _camera.trackModifiersHeld();
             break;

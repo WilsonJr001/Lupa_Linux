@@ -60,6 +60,8 @@ void LupaSettings::resetToDefaults() {
     Bindings.emplace_back(Modifiers::Control | Modifiers::Alt, XK_grave, InputAction::ColourModeCycle);
     // Alt + R  -> Modo Leitura (Reading Mode Toggle)
     Bindings.emplace_back(Modifiers::Alt, XK_r, InputAction::ReadingModeToggle);
+    // Super + Alt + Enter -> Liga/desliga o leitor de tela (Orca)
+    Bindings.emplace_back(Modifiers::Windows | Modifiers::Alt, XK_Return, InputAction::ScreenReaderToggle);
 
     ProVersion = false;
     CurrentRenderMode = RenderMode::Fullscreen;
@@ -136,6 +138,25 @@ void LupaSettings::resetToDefaults() {
 
     CursorKeysWasd = false;
     CursorKeysArrows = false;
+
+    ScreenReaderAutoStart = false;
+    ScreenReaderVoice = "brazil";
+    ScreenReaderModule = "espeak";
+    ScreenReaderRate = 50;
+    ScreenReaderPitch = 50;
+    ScreenReaderVolume = 80;
+    ScreenReaderPunctuation = "most";
+    ScreenReaderVerbosity = "verbose";
+    ScreenReaderKeyEcho = true;
+    ScreenReaderEchoByCharacter = false;
+    ScreenReaderEchoByWord = false;
+    ScreenReaderModifierKeys = true;
+    ScreenReaderFunctionKeys = true;
+    ScreenReaderNavigationKeys = true;
+    ScreenReaderPunctuationKeys = true;
+    ScreenReaderToolTips = false;
+    ScreenReaderMouseReview = false;
+    ScreenReaderSounds = true;
 }
 
 const KeyBinding* LupaSettings::bindingFor(InputAction action) const {

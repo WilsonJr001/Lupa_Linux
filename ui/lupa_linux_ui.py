@@ -18,6 +18,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 
 import gi
 
@@ -74,7 +75,30 @@ ACTION_LABELS = {
     "TrackModeCycle": "Ciclo de modo",
     "ColourModeCycle": "Ciclo de cor",
     "ReadingModeToggle": "Ligar/desligar",
+    "ScreenReaderToggle": "Ligar/desligar leitor de tela",
 }
+
+PUNCTUATION_LEVELS = [("none", "Nenhuma"), ("some", "Alguma"), ("most", "A maioria"),
+                      ("all", "Todas")]
+VERBOSITY_LEVELS = [("brief", "Resumida"), ("verbose", "Detalhada")]
+SPEECH_MODULES = [("espeak", "eSpeak (embutido, leve)"),
+                  ("piper", "Piper (voz natural, mais pesada)")]
+# Vozes pt-BR conhecidas, mostradas antes da lista completa do Speech Dispatcher
+KNOWN_VOICES = [("brazil", "pt-BR", "none", "espeak"),
+                ("brazil+female1", "pt-BR", "female1", "espeak"),
+                ("brazil+female2", "pt-BR", "female2", "espeak"),
+                ("brazil+male1", "pt-BR", "male1", "espeak"),
+                ("cadu", "pt-BR", "FEMALE1", "piper")]
+ORCA_KEYS = [
+    ("Insert ou CapsLock", "tecla modificadora do Orca (chamada de “Orca” abaixo)"),
+    ("Orca + Espaço", "preferências do Orca: voz, velocidade, atalhos e todo o resto"),
+    ("Orca + S", "silenciar / voltar a falar"),
+    ("Orca + V", "alternar o nível de detalhes da fala"),
+    ("Orca + H", "modo aprender: ouça o que cada tecla faz"),
+    ("Orca + F12", "navegação por cursor de texto"),
+    ("Teclado numérico +", "ler tudo a partir do cursor"),
+    ("Teclado numérico Enter", "onde estou (1x resumido, 2x detalhado)"),
+]
 
 
 def key_exists(name):
@@ -184,12 +208,16 @@ class SettingsWindow(Gtk.Window):
         super().__init__(title="Lupa Linux — Configurações")
         self.app = app
         self.set_icon_from_file(ICON)
-        self.set_default_size(620, 560)
+        self.set_default_size(640, 620)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.connect("delete-event", self._on_close)
 
         self.fields = {}     # chave do arquivo -> (get, set)
         self.shortcuts = {}  # ação -> ShortcutEntry
+        self._voice_names = {}   # texto exibido no combo -> nome da voz
+        self._voice_value = "brazil"
+        self._voices_loaded = False
+        self._voices_loading = False
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
         self.add(root)
@@ -198,7 +226,13 @@ class SettingsWindow(Gtk.Window):
         notebook.append_page(self._scroll(self._zoom_tab()), Gtk.Label(label="Zoom"))
         notebook.append_page(self._scroll(self._track_tab()), Gtk.Label(label="Rastreamento"))
         notebook.append_page(self._scroll(self._colour_tab()), Gtk.Label(label="Cores"))
+        notebook.append_page(self._scroll(self._reader_tab()), Gtk.Label(label="Leitor de tela"))
         notebook.append_page(self._scroll(self._misc_tab()), Gtk.Label(label="Outros"))
+
+        # O leitor muda de estado fora desta janela (atalho, fechar a lupa):
+        # o rótulo é atualizado lendo o arquivo de estado da lupa.
+        GLib.timeout_add_seconds(1, self._refresh_reader_status)
+        GLib.timeout_add(600, self._start_voice_load)
 
         buttons = Gtk.Box(spacing=6)
         restore = Gtk.Button(label="Restaurar padrões")
@@ -497,6 +531,218 @@ class SettingsWindow(Gtk.Window):
         page.pack_start(self._frame("Velocidade da transição", self._step_scale("ColourTransitionIndex", TRACK_SPEED_LABELS)),
                         False, False, 0)
         return page
+
+    def _reader_tab(self):
+        page = self._page()
+
+        status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        row = Gtk.Box(spacing=8)
+        self._reader_status_label = Gtk.Label(label="Leitor de tela: desligado", xalign=0)
+        self._reader_button = Gtk.Button(label="Ligar leitor")
+        self._reader_button.set_tooltip_text("Liga/desliga o Orca (mesmo efeito do atalho)")
+        self._reader_button.connect("clicked", self._on_reader_toggle)
+        row.pack_start(self._reader_status_label, True, True, 0)
+        row.pack_start(self._reader_button, False, False, 0)
+        status.pack_start(row, False, False, 0)
+        status.pack_start(self._check(
+            "ScreenReaderAutoStart", "Iniciar o leitor junto com a lupa",
+            "O leitor sempre começa desligado; marque para ele iniciar junto com a lupa."), False, False, 0)
+        status.pack_start(self._grid([("Ligar/desligar:", self._shortcut("ScreenReaderToggle"))]), False, False, 0)
+        status.pack_start(self._hint(
+            "Atalho padrão: Super+Alt+Enter. O leitor funciona mesmo com o zoom desligado."), False, False, 0)
+        page.pack_start(self._frame("Leitor de tela", status), False, False, 0)
+
+        self._voice_combo = Gtk.ComboBoxText.new_with_entry()
+        self._voice_combo.set_hexpand(True)
+        self._voice_combo.get_child().set_placeholder_text("ex.: brazil, brazil+female2, cadu")
+        self._voice_combo.set_tooltip_text(
+            "Vozes pt-BR do Speech Dispatcher. Também é possível digitar o nome de uma voz\n"
+            "de outro sintetizador instalado no sistema.")
+        self.fields["ScreenReaderVoice"] = (self._get_voice, self._set_voice)
+        self._populate_voices(KNOWN_VOICES)
+
+        voice = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        voice.pack_start(self._grid([
+            ("Módulo de voz:", self._combo("ScreenReaderModule", SPEECH_MODULES)),
+            ("Voz:", self._voice_combo),
+            ("Velocidade (50 = normal):", self._spin("ScreenReaderRate", 0, 100, 5, 0, 50)),
+            ("Tom (50 = normal):", self._spin("ScreenReaderPitch", 0, 100, 5, 0, 50)),
+            ("Volume:", self._spin("ScreenReaderVolume", 0, 100, 5, 0, 80)),
+        ]), False, False, 0)
+        test_row = Gtk.Box(spacing=6)
+        self._test_button = Gtk.Button(label="Testar voz")
+        self._test_button.set_tooltip_text("Grava estas opções e fala uma frase de teste")
+        self._test_button.connect("clicked", self._on_test_voice)
+        test_row.pack_start(self._test_button, False, False, 0)
+        test_row.pack_start(self._hint("A voz de teste usa o módulo escolhido acima."), False, False, 0)
+        voice.pack_start(test_row, False, False, 0)
+        page.pack_start(self._frame("Voz e fala", voice), False, False, 0)
+
+        speech = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        speech.pack_start(self._grid([
+            ("Pontuação falada:", self._combo("ScreenReaderPunctuation", PUNCTUATION_LEVELS)),
+            ("Detalhes da fala:", self._combo("ScreenReaderVerbosity", VERBOSITY_LEVELS)),
+        ]), False, False, 0)
+        for key, label in [
+            ("ScreenReaderKeyEcho", "Falar as teclas digitadas"),
+            ("ScreenReaderEchoByCharacter", "Falar cada caractere ao digitar"),
+            ("ScreenReaderEchoByWord", "Falar cada palavra ao digitar"),
+            ("ScreenReaderModifierKeys", "Falar Ctrl, Alt, Shift…"),
+            ("ScreenReaderFunctionKeys", "Falar F1–F12"),
+            ("ScreenReaderNavigationKeys", "Falar setas, Home, End…"),
+            ("ScreenReaderPunctuationKeys", "Falar vírgula, ponto…"),
+            ("ScreenReaderToolTips", "Falar as dicas (tooltips)"),
+            ("ScreenReaderMouseReview", "Falar o que está sob o mouse (revisão pelo mouse)"),
+            ("ScreenReaderSounds", "Avisos sonoros do Orca"),
+        ]:
+            speech.pack_start(self._check(key, label), False, False, 0)
+        page.pack_start(self._frame("O que o leitor fala", speech), False, False, 0)
+
+        keys = Gtk.Grid(column_spacing=16, row_spacing=3)
+        for r, (key, desc) in enumerate(ORCA_KEYS):
+            keys.attach(Gtk.Label(label=key, xalign=0), 0, r, 1, 1)
+            keys.attach(self._hint(desc), 1, r, 1, 1)
+        orca = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        orca.pack_start(self._hint(
+            "O Orca tem muitos outros atalhos. A lista completa, e a troca de qualquer tecla,\n"
+            "fica em Orca+Espaço → Atalhos."), False, False, 0)
+        orca.pack_start(keys, False, False, 0)
+        orca.pack_start(self._hint(
+            "No layout de notebook, use Orca+Enter (onde estou) e Orca+; (ler tudo)\n"
+            "no lugar do teclado numérico."), False, False, 0)
+        page.pack_start(self._frame("Atalhos do Orca", orca), False, False, 0)
+        return page
+
+    # --- leitor de tela: voz, estado e teste ---------------------------------
+
+    def _populate_voices(self, voices):
+        current = getattr(self, "_voice_value", "brazil")
+        self._voice_names = {}
+        self._voice_combo.remove_all()
+        seen = set()
+        for name, language, _variant, module in voices:
+            key = (name, module)
+            if key in seen:
+                continue
+            seen.add(key)
+            display = f"{name} ({language}, {module})"
+            self._voice_names[display] = name
+            self._voice_combo.append_text(display)
+        self._set_voice(current)
+
+    def _set_voice(self, value):
+        self._voice_value = (value or "brazil").strip()
+        child = self._voice_combo.get_child()
+        for display, name in self._voice_names.items():
+            if name == self._voice_value:
+                child.set_text(display)
+                return
+        child.set_text(self._voice_value)
+
+    def _get_voice(self):
+        text = self._voice_combo.get_child().get_text().strip()
+        if not text:
+            return self._voice_value or "brazil"
+        if text in self._voice_names:
+            return self._voice_names[text]
+        return text.split(" (", 1)[0].strip()
+
+    def _start_voice_load(self):
+        if self._voices_loaded or self._voices_loading:
+            return False
+        self._voices_loading = True
+        threading.Thread(target=self._load_voices_worker, daemon=True).start()
+        return False
+
+    def _load_voices_worker(self):
+        exe = self.app.exe or os.path.join(HERE, "..", "lupa_linux")
+        try:
+            result = subprocess.run([exe, "--leitor-vozes"], capture_output=True, text=True, timeout=30)
+            out = result.stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        GLib.idle_add(self._apply_voices, out)
+
+    def _apply_voices(self, out):
+        self._voices_loading = False
+        self._voices_loaded = True
+        voices = list(KNOWN_VOICES)
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) < 4:
+                continue
+            name, language, variant, module = parts[0], parts[1], parts[2], parts[3]
+            low = name.lower()
+            if language.lower().startswith("pt") or "brazil" in low or low == "cadu":
+                voices.append((name, language, variant, module))
+        self._populate_voices(voices)
+        return False
+
+    @staticmethod
+    def _reader_status_path():
+        base = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/lupa_linux-{os.getuid()}"
+        return os.path.join(base, "lupa_linux", "leitor.status")
+
+    def _reader_running(self):
+        try:
+            with open(self._reader_status_path(), encoding="utf-8") as f:
+                values = dict(line.strip().split("=", 1) for line in f if "=" in line)
+        except (OSError, ValueError):
+            return False
+        if values.get("state") != "on":
+            return False
+        try:
+            pid = int(values.get("pid", "0"))
+            if pid <= 0:
+                return False
+            with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
+                stat = f.read()
+        except (OSError, ValueError):
+            return False
+        close = stat.rfind(")")
+        return close < 0 or stat[close + 2] != "Z"  # zumbi = já terminou
+
+    def _refresh_reader_status(self):
+        running = self._reader_running()
+        if running:
+            self._reader_status_label.set_markup("<b>Leitor de tela: ligado</b>")
+            self._reader_button.set_label("Desligar leitor")
+        else:
+            self._reader_status_label.set_markup("Leitor de tela: desligado")
+            self._reader_button.set_label("Ligar leitor")
+        self._reader_button.set_sensitive(bool(self.app.pid))
+        return True  # continua o temporizador
+
+    def _refresh_reader_once(self):
+        self._refresh_reader_status()
+        return False
+
+    def _on_reader_toggle(self, _button):
+        if not self.app.pid:
+            self.app.message(self, Gtk.MessageType.ERROR, "A lupa não está em execução",
+                             "Abra a lupa e use esta janela a partir dela para ligar o leitor.")
+            return
+        try:
+            os.kill(self.app.pid, signal.SIGUSR2)
+        except ProcessLookupError:
+            self.app.message(self, Gtk.MessageType.ERROR, "A lupa não está em execução",
+                             "O processo da lupa não foi encontrado.")
+            return
+        self._reader_button.set_sensitive(False)
+        GLib.timeout_add(1200, self._refresh_reader_once)
+
+    def _on_test_voice(self, button):
+        if not self.apply():
+            return
+        exe = self.app.exe or os.path.join(HERE, "..", "lupa_linux")
+        try:
+            subprocess.Popen([exe, "--leitor-testar-voz"], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        except OSError as e:
+            self.app.message(self, Gtk.MessageType.ERROR, "Não foi possível testar a voz", str(e))
+            return
+        button.set_sensitive(False)
+        GLib.timeout_add(2500, lambda: (button.set_sensitive(True), False)[1])
 
     def _misc_tab(self):
         page = self._page()

@@ -86,6 +86,28 @@ public:
     bool CursorKeysWasd = false;
     bool CursorKeysArrows = false;
 
+    // --- [Leitor de tela] (Orca + Speech Dispatcher) -----------------------
+    // O estado ligado/desligado não é persistido: o leitor sempre começa
+    // desligado; só o início automático junto com a lupa é lembrado.
+    bool ScreenReaderAutoStart = false;
+    std::string ScreenReaderVoice = "brazil";  // nome da voz no Speech Dispatcher
+    std::string ScreenReaderModule = "espeak"; // módulo de saída do Speech Dispatcher
+    int ScreenReaderRate = 50;                 // 0–100 (50 = normal)
+    int ScreenReaderPitch = 50;                // 0–100 (50 = normal)
+    int ScreenReaderVolume = 80;               // 0–100
+    std::string ScreenReaderPunctuation = "most";   // none, some, most, all
+    std::string ScreenReaderVerbosity = "verbose";  // brief, verbose
+    bool ScreenReaderKeyEcho = true;
+    bool ScreenReaderEchoByCharacter = false;
+    bool ScreenReaderEchoByWord = false;
+    bool ScreenReaderModifierKeys = true;
+    bool ScreenReaderFunctionKeys = true;
+    bool ScreenReaderNavigationKeys = true;
+    bool ScreenReaderPunctuationKeys = true;
+    bool ScreenReaderToolTips = false;
+    bool ScreenReaderMouseReview = false;
+    bool ScreenReaderSounds = true;
+
     std::vector<KeyBinding> Bindings;
 
     LupaSettings();

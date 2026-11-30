@@ -1,0 +1,41 @@
+OFERTA DE CÓDIGO-FONTE / SOURCE CODE OFFER
+==========================================
+
+Este AppImage contém componentes distribuídos sob licenças GPL e/ou LGPL.
+Cumprindo essas licenças, o distribuidor oferece a qualquer pessoa que receber
+este binário, pelo prazo de três anos, uma cópia completa do código-fonte
+correspondente, incluindo os scripts usados para compilar e montar esta imagem.
+
+Como obter o código-fonte
+-------------------------
+
+1) Código da Lupa Linux (MIT) e todos os scripts de empacotamento:
+   https://github.com/WilsonJr001/Lupa_Linux
+   (diretórios src/, include/, ui/, tests/ e packaging/)
+
+2) Componentes de terceiros incluídos neste AppImage (versões indicadas):
+
+   Componente             Versão        Licença      Código-fonte
+   ---------------------  ------------  -----------  --------------------------------------------------
+   Orca                   48.1          LGPL-2.1+    https://download.gnome.org/sources/orca/
+   Speech Dispatcher      0.12.0        GPL-2+       https://www.freebsoft.org/pub/projects/speechd/
+   espeak (libespeak)     1.48.04       GPL-3+       https://github.com/espeak-ng/espeak-ng (pacote espeak)
+   Python                 3.13.5        PSF          https://www.python.org/ftp/python/3.13.5/
+   PyGObject (gi)         3.50+         LGPL-2.1+    https://download.gnome.org/sources/pygobject/
+   dbus-python            1.4.0         LGPL-2.1+    https://db.freedesktop.org/~dbus-python/
+   brlapi (BRLTTY)        0.8.6         LGPL-2.1+    https://brltty.app/
+   Piper (piper1-gpl)     1.8.0         GPL-3+       https://github.com/OHF-Voice/piper1-gpl
+   Piper binário          2023.11.14-2  GPL-3+       https://github.com/rhasspy/piper/releases
+   Voz cadu (pt_BR)       medium        CC0          https://huggingface.co/rhasspy/piper-voices
+   Bibliotecas do sistema  (host)       GPL/LGPL/    https://www.debian.org/sources
+                                        Apache-2.0   (mesmas versões dos pacotes usados na construção)
+
+   Os textos das licenças estão no diretório LICENSES/ deste AppImage.
+
+3) Também é possível solicitar o código por escrito, informando o componente e
+   a versão, ao mantenedor do projeto através da página de issues do repositório
+   indicado no item 1. A resposta inclui link de download ou mídia com o fonte.
+
+Este AppImage usa serviços do sistema (X11, AT-SPI/D-Bus, PulseAudio/PipeWire e
+os plugins de áudio do Speech Dispatcher instalados no host), que não são
+redistribuídos aqui.

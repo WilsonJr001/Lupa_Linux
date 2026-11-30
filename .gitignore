@@ -3,6 +3,8 @@ obj/
 /lupa_linux
 build/
 *.AppImage
+/Leitor_Lupa
+debug-*.out
 __pycache__/
 *.pyc
 

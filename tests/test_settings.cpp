@@ -48,12 +48,16 @@ bool bindingIs(const LupaSettings& s, InputAction a, Modifiers m, unsigned int s
 void testDefaults() {
     std::puts("Padrões");
     LupaSettings s;
-    check(s.Bindings.size() == 8, "8 atalhos, um por ação");
+    check(s.Bindings.size() == 9, "9 atalhos, um por ação");
     check(bindingIs(s, InputAction::ZoomOnToggle, Modifiers::Alt, XK_grave), "ZoomOnToggle = Alt+grave");
     check(bindingIs(s, InputAction::ColourModeCycle, Modifiers::Control | Modifiers::Alt, XK_grave),
           "ColourModeCycle = Ctrl+Alt+grave (trocado: não prende o apóstrofo no ABNT2)");
+    check(bindingIs(s, InputAction::ScreenReaderToggle, Modifiers::Windows | Modifiers::Alt, XK_Return),
+          "ScreenReaderToggle = Super+Alt+Enter");
     check(s.CurrentTrackModeActual.getMode() == TrackMode::Centre, "rastreamento inicial Centre");
     check(s.MouseSideButtonsEnabled, "botões laterais do mouse ligados por padrão");
+    check(!s.ScreenReaderAutoStart && s.ScreenReaderVoice == "brazil" && s.ScreenReaderRate == 50,
+          "leitor de tela desligado por padrão, voz brazil");
 }
 
 void testRoundTrip() {
@@ -73,6 +77,16 @@ void testRoundTrip() {
     a.MouseSideButtonsEnabled = false;
     a.setBinding(InputAction::ReadingModeToggle, Modifiers::Windows, XK_F5);
     a.setBinding(InputAction::ZoomAmountCycle, Modifiers::NoModifier, 0);
+    a.ScreenReaderAutoStart = true;
+    a.ScreenReaderVoice = "brazil+female2";
+    a.ScreenReaderRate = 65;
+    a.ScreenReaderPitch = 40;
+    a.ScreenReaderVolume = 90;
+    a.ScreenReaderPunctuation = "all";
+    a.ScreenReaderVerbosity = "brief";
+    a.ScreenReaderEchoByCharacter = true;
+    a.ScreenReaderToolTips = true;
+    a.ScreenReaderSounds = false;
 
     const std::string p1 = tempPath("a.conf"), p2 = tempPath("b.conf");
     check(a.saveToFile(p1), "salvou o arquivo");
@@ -93,6 +107,14 @@ void testRoundTrip() {
     check(!b.MouseSideButtonsEnabled, "MouseSideButtonsEnabled = false");
     check(bindingIs(b, InputAction::ReadingModeToggle, Modifiers::Windows, XK_F5), "atalho Super+F5");
     check(b.bindingFor(InputAction::ZoomAmountCycle) == nullptr, "atalho desligado (nenhum)");
+    check(b.ScreenReaderAutoStart && b.ScreenReaderVoice == "brazil+female2" && b.ScreenReaderRate == 65 &&
+              b.ScreenReaderPitch == 40 && b.ScreenReaderVolume == 90,
+          "leitor de tela: voz e números");
+    check(b.ScreenReaderPunctuation == "all" && b.ScreenReaderVerbosity == "brief" &&
+              b.ScreenReaderEchoByCharacter && b.ScreenReaderToolTips && !b.ScreenReaderSounds,
+          "leitor de tela: opções de fala");
+    check(bindingIs(b, InputAction::ScreenReaderToggle, Modifiers::Windows | Modifiers::Alt, XK_Return),
+          "atalho do leitor de tela (padrão)");
     std::filesystem::remove(p1);
     std::filesystem::remove(p2);
 }
@@ -136,7 +158,11 @@ void testInvalidValues() {
               "ZoomIn = Alt+teclaquenaoexiste\n"
               "ZoomOut = Alt+1\n"
               "AcaoInventada = Alt+x\n"
-              "linha sem igual\n");
+              "linha sem igual\n"
+              "[Leitor de tela]\n"
+              "ScreenReaderPunctuation = às vezes\n"
+              "ScreenReaderVoice = voz com \"aspas\"\n"
+              "ScreenReaderRate = 101\n");
     LupaSettings s;
     std::vector<std::string> w;
     s.loadFromFile(p, w);
@@ -150,6 +176,12 @@ void testInvalidValues() {
     check(hasWarningContaining(w, "mesmo atalho"), "dois atalhos iguais (ZoomIn e ZoomOut = Alt+1) avisados");
     check(hasWarningContaining(w, "AcaoInventada"), "ação desconhecida avisada");
     check(hasWarningContaining(w, ":12:"), "aviso informa o número da linha");
+    check(s.ScreenReaderPunctuation == "most" && hasWarningContaining(w, "ScreenReaderPunctuation"),
+          "pontuação inválida mantém o padrão");
+    check(s.ScreenReaderVoice == "brazil" && hasWarningContaining(w, "ScreenReaderVoice"),
+          "voz com aspas é recusada");
+    check(s.ScreenReaderRate == 50 && hasWarningContaining(w, "ScreenReaderRate"),
+          "velocidade fora do intervalo é recusada");
     std::filesystem::remove(p);
 }
 

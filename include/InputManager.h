@@ -5,6 +5,7 @@
 #include "Camera.h"
 #include "Colour.h"
 #include "Reading.h"
+#include "ScreenReader.h"
 #include <X11/Xlib.h>
 #include <atomic>
 #include <chrono>
@@ -39,7 +40,8 @@ namespace LupaLinux {
 // No Windows os hooks de baixo nível nunca são bloqueados por menus.
 class InputManager {
 public:
-    InputManager(SettingsManager& settings, Camera& camera, Colour& colour, Reading& reading);
+    InputManager(SettingsManager& settings, Camera& camera, Colour& colour, Reading& reading,
+                 ScreenReader& screenReader);
     ~InputManager();
 
     bool initialise();
@@ -75,6 +77,7 @@ private:
     Camera& _camera;
     Colour& _colour;
     Reading& _reading;
+    ScreenReader& _screenReader;
 
     Display* _display = nullptr;
     Window _root = 0;
